@@ -5,11 +5,23 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
+  const demoSeedEnabled = process.env.DEMO_SEED === 'true';
+
+  if (demoSeedEnabled) {
+    console.log('[Seed] Demo accounts and test data are enabled.');
+  } else {
+    console.log('[Seed] Demo accounts and test data are disabled.');
+  }
   console.log('Seeding Andhra University Hostels database...');
 
-  const adminUsername = process.env.ADMIN_INITIAL_USERNAME || 'Andhra University';
-  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'Karthik';
+  const adminUsername = process.env.ADMIN_INITIAL_USERNAME;
+  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
 
+  if (!adminUsername || !adminPassword || adminPassword.length < 12) {
+    throw new Error(
+      'Valid ADMIN_INITIAL_USERNAME and ADMIN_INITIAL_PASSWORD are required.'
+    );
+  }
   // 1. Seed Admin (only create if not already present so password changes persist)
   const existingAdmin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
   if (!existingAdmin) {
@@ -270,7 +282,13 @@ async function main() {
   }
 
   // 9. Seed Employees (1 Hostel Manager, 1 Cashier)
-  const staffPasswordHash = await bcrypt.hash('Staff@123', 10);
+  const demoStaffPassword = process.env.DEMO_STAFF_PASSWORD;
+
+  if (!demoStaffPassword || demoStaffPassword.length < 12) {
+    throw new Error('DEMO_STAFF_PASSWORD must be at least 12 characters.');
+  }
+
+  const staffPasswordHash = await bcrypt.hash(demoStaffPassword, 10);
   const employeesToSeed = [
     {
       employeeCode: 'MGR001',
@@ -313,7 +331,13 @@ async function main() {
   const auEngCollege = await prisma.college.findUnique({
     where: { name: 'ANDHRA UNIVERSITY COLLEGE OF ENGINEERING' },
   });
-  const studentPasswordHash = await bcrypt.hash('Student@123', 10);
+  const demoStudentPassword = process.env.DEMO_STUDENT_PASSWORD;
+
+  if (!demoStudentPassword || demoStudentPassword.length < 12) {
+    throw new Error('DEMO_STUDENT_PASSWORD must be at least 12 characters.');
+  }
+
+  const studentPasswordHash = await bcrypt.hash(demoStudentPassword, 10);
 
   const sampleStudents = [
     {
