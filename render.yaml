@@ -24,8 +24,14 @@ services:
       - key: ADMIN_INITIAL_USERNAME
         value: "Andhra University"
       - key: ADMIN_INITIAL_PASSWORD
-        value: "Karthik"
+        generateValue: true
       - key: PAYMENT_GATEWAY
         value: razorpay
       - key: ROOM_LOCK_MINUTES
         value: "10"
+- key: DEMO_SEED
+        value: "true"
+      - key: DEMO_STAFF_PASSWORD
+        generateValue: true
+      - key: DEMO_STUDENT_PASSWORD
+        generateValue: true
