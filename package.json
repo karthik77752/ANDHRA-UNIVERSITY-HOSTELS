@@ -1,0 +1,16 @@
+{
+  "name": "andhra-university-hostels",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,yellow \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix frontend run build",
+    "render-build": "npm install --include=dev && npm --prefix backend install --include=dev && npm --prefix frontend install --include=dev && npm --prefix frontend run build && node backend/scripts/prepare-db.js",
+    "start": "node backend/scripts/start-prod.js",
+    "test": "npm --prefix backend test",
+    "seed": "npm --prefix backend run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

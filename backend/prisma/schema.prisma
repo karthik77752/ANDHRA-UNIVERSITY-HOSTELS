@@ -1,0 +1,251 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Note: Using String fields for enum-like values keeps SQLite <-> PostgreSQL switching effortless.
+
+model User {
+  id                  String    @id @default(cuid())
+  username            String?   @unique
+  email               String?   @unique
+  passwordHash        String
+  role                String    // STUDENT | HOSTEL_MANAGER | CASHIER | ADMIN
+  isActive            Boolean   @default(true)
+  mustChangePassword  Boolean   @default(false)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  student             Student?
+  employee            Employee?
+  auditLogs           AuditLog[] @relation("ActorLogs")
+}
+
+model College {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  students  Student[]
+}
+
+model Branch {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  code       String?
+  isItcaTier Boolean     @default(false)
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  students   Student[]
+  blockRules BlockRule[]
+}
+
+model Degree {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  students   Student[]
+  blockRules BlockRule[]
+}
+
+model Student {
+  id                 String          @id @default(cuid())
+  userId             String          @unique
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String
+  registrationNumber String          @unique
+  collegeId          String
+  college            College         @relation(fields: [collegeId], references: [id])
+  customCollegeName  String?
+  mobileNumber       String
+  email              String
+  branchId           String
+  branch             Branch          @relation(fields: [branchId], references: [id])
+  gender             String          // MALE | FEMALE
+  yearOfStudy        String          // 1 | 2 | 3 | 4 | PG-1 | PG-2
+  degreeId           String
+  degree             Degree          @relation(fields: [degreeId], references: [id])
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  allocation         RoomAllocation?
+  roomLocks          RoomLock[]
+  messBills          MessBill[]
+  payments           Payment[]
+}
+
+model Employee {
+  id               String     @id @default(cuid())
+  userId           String     @unique
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeCode     String     @unique
+  fullName         String
+  email            String
+  mobileNumber     String
+  subRole          String     // HOSTEL_MANAGER | CASHIER
+  createdByAdminId String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  cashPayments     Payment[]  @relation("CashierPayments")
+  uploadedBills    MessBill[] @relation("UploadedMessBills")
+}
+
+model Block {
+  id            String      @id @default(cuid())
+  code          String      @unique // e.g., BLOCK-01 .. BLOCK-07
+  name          String
+  genderAllowed String      @default("ANY") // MALE | FEMALE | ANY
+  totalFloors   Int         @default(3)
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  rooms         Room[]
+  blockRules    BlockRule[]
+}
+
+model BlockRule {
+  id            String   @id @default(cuid())
+  priority      Int
+  gender        String   // MALE | FEMALE
+  degreeId      String?
+  degree        Degree?  @relation(fields: [degreeId], references: [id])
+  branchId      String?
+  branch        Branch?  @relation(fields: [branchId], references: [id])
+  yearOfStudy   String?  // null = any year
+  targetBlockId String
+  targetBlock   Block    @relation(fields: [targetBlockId], references: [id])
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([priority, isActive])
+}
+
+model Room {
+  id               String           @id @default(cuid())
+  blockId          String
+  block            Block            @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  roomNumber       String
+  floor            Int
+  capacity         Int              @default(2)
+  currentOccupancy Int              @default(0)
+  amenities        String           @default("[]") // JSON string array
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  locks            RoomLock[]
+  allocations      RoomAllocation[]
+
+  @@unique([blockId, roomNumber])
+  @@index([blockId, floor])
+}
+
+model RoomLock {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    String   @default("ACTIVE") // ACTIVE | CONVERTED | RELEASED | EXPIRED
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([roomId, status, expiresAt])
+  @@index([studentId, status])
+}
+
+model RoomAllocation {
+  id          String   @id @default(cuid())
+  studentId   String   @unique
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  roomId      String
+  room        Room     @relation(fields: [roomId], references: [id])
+  paymentId   String   @unique
+  payment     Payment  @relation(fields: [paymentId], references: [id])
+  allocatedAt DateTime @default(now())
+  status      String   @default("ACTIVE") // ACTIVE | VACATED
+}
+
+model FeeSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique // ROOM_FEE_STANDARD | ROOM_FEE_ITCA
+  label       String
+  amountInr   Int
+  description String?
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+}
+
+model MessBill {
+  id                   String    @id @default(cuid())
+  studentId            String
+  student              Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  month                String    // YYYY-MM or human-readable normalized string e.g. "2026-11"
+  amountInr            Int
+  dueDate              DateTime
+  status               String    @default("PENDING") // PENDING | PAID
+  paymentId            String?
+  payment              Payment?  @relation(fields: [paymentId], references: [id])
+  uploadedByEmployeeId String?
+  uploadedByEmployee   Employee? @relation("UploadedMessBills", fields: [uploadedByEmployeeId], references: [id])
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([studentId, month])
+  @@index([status, month])
+}
+
+model Payment {
+  id               String          @id @default(cuid())
+  receiptNumber    String          @unique
+  studentId        String
+  student          Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  paymentFor       String          // ROOM_FEE | MESS_DUES
+  amountInr        Int
+  mode             String          // ONLINE | CASH
+  status           String          @default("CREATED") // CREATED | SUCCESS | FAILED
+  gatewayName      String?
+  gatewayOrderId   String?         @unique
+  gatewayPaymentId String?         @unique
+  gatewaySignature String?
+  feeTierKey       String?
+  metadataJson     String?         // stores lockId or messBillIds for settlement
+  cashierId        String?
+  cashier          Employee?       @relation("CashierPayments", fields: [cashierId], references: [id])
+  paidAt           DateTime?
+  createdAt        DateTime        @default(now())
+
+  allocation       RoomAllocation?
+  messBills        MessBill[]
+
+  @@index([studentId, status])
+  @@index([createdAt, mode])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  actorUser   User?    @relation("ActorLogs", fields: [actorUserId], references: [id])
+  actorRole   String
+  actorName   String
+  action      String
+  entityType  String
+  entityId    String?
+  details     String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}

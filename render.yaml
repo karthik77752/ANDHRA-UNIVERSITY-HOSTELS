@@ -1,0 +1,31 @@
+databases:
+  - name: au-hostels-db
+    plan: free
+    databaseName: au_hostels
+    user: au_hostels_user
+
+services:
+  - type: web
+    name: andhra-university-hostels
+    runtime: node
+    plan: free
+    buildCommand: npm run render-build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: au-hostels-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_INITIAL_USERNAME
+        value: "Andhra University"
+      - key: ADMIN_INITIAL_PASSWORD
+        value: "Karthik"
+      - key: PAYMENT_GATEWAY
+        value: razorpay
+      - key: ROOM_LOCK_MINUTES
+        value: "10"

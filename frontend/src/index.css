@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme {
+  --font-heading: "Poppins", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --color-navy: #162238;
+  --color-navy-dark: #0F1829;
+  --color-gold: #C9A227;
+  --color-gold-soft: #F6EED5;
+  --color-terracotta: #A63D2E;
+  --color-cream: #F7F3EA;
+  --color-room-green: #2E9E5B;
+  --color-room-red: #D64545;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F7F3EA;
+    color: #162238;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #C9A227;
+    outline-offset: 2px;
+  }
+}
+
+.au-campus-backdrop {
+  background-color: #F7F3EA;
+}
+
+@keyframes posterReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes posterFloat {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.02) translateY(-4px);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+@keyframes progressFill {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+.animate-poster-reveal {
+  animation: posterReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-poster-float {
+  animation: posterFloat 4s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  animation: shimmerSweep 2.4s ease-in-out infinite;
+}
+
+.animate-progress-fill {
+  animation: progressFill 3.6s linear forwards;
+}
